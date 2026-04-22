@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>RAGMON MERGE</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- MAIN SCREEN -->
+  <div id="mainScreen" class="screen active">
+    <div class="main-bg"></div>
+    <div class="main-title-area">
+      <canvas id="titlePoring" width="80" height="80" style="width:80px;height:80px;margin-bottom:8px;"></canvas>
+      <div class="title-pixel">RAGMON</div>
+      <div class="title-pixel sub">MERGE DROP</div>
+      <div class="title-decoration">
+        <span class="pixel-char bounce-1">~</span>
+        <span class="pixel-char bounce-2">*</span>
+        <span class="pixel-char bounce-3">~</span>
+      </div>
+    </div>
+    <div class="main-center">
+      <button class="pixel-btn play-btn" id="playBtn">PLAY!</button>
+    </div>
+    <div class="main-footer">
+      <div class="best-score-display">
+        <span class="best-label">BEST SCORE</span>
+        <span class="best-value" id="mainBestScore">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="gameScreen" class="screen">
+    <div class="game-header">
+      <button class="pixel-btn mini back-btn" id="backBtn">&#9664;</button>
+      <div class="score-area">
+        <div class="score-label">SCORE</div>
+        <div class="score-value" id="scoreDisplay">0</div>
+      </div>
+      <div class="best-area">
+        <div class="score-label">BEST</div>
+        <div class="score-value" id="bestDisplay">0</div>
+      </div>
+    </div>
+    <div class="stage-bar" id="stageBar"></div>
+    <div class="next-preview">
+      <span class="next-label">NEXT</span>
+      <canvas id="nextCanvas" width="50" height="50"></canvas>
+    </div>
+    <canvas id="gameCanvas" width="360" height="480"></canvas>
+    <div class="booster-bar">
+      <div class="booster-item">
+        <button class="booster-btn" id="changeNextBtn" title="NEXT change">&#x1F504;</button>
+        <span class="booster-count" id="changeNextCount">3</span>
+      </div>
+      <div class="booster-item">
+        <button class="booster-btn bomb-btn" id="bombBtn" title="Bomb">&#x1F4A3;</button>
+        <span class="booster-count" id="bombCount">1</span>
+      </div>
+    </div>
+    <div id="bombOverlay" class="bomb-overlay" style="display:none;">
+      <div class="bomb-guide">TAP TO BOMB!</div>
+    </div>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div id="gameOverScreen" class="screen">
+    <div class="gameover-panel pixel-panel">
+      <div class="gameover-poring" id="gameoverPoring"></div>
+      <div class="gameover-title">GAME OVER</div>
+      <div class="gameover-score">
+        <div>SCORE</div>
+        <div class="big-score" id="finalScore">0</div>
+      </div>
+      <div class="gameover-best">
+        <div>BEST</div>
+        <div class="big-score" id="finalBest">0</div>
+      </div>
+      <button class="pixel-btn play-btn" id="retryBtn">RETRY</button>
+      <button class="pixel-btn small" id="homeBtn">HOME</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
