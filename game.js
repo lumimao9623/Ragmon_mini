@@ -919,6 +919,77 @@ function drawGameOverPoring() {
   container.appendChild(cnv);
 }
 
+// ---- PIXEL BOOSTER ICONS ----
+function drawBoosterIcons() {
+  // Change Next icon (circular arrows)
+  const cc = document.getElementById('iconChange');
+  if (cc) {
+    const ctx = cc.getContext('2d');
+    const s = 28;
+    ctx.clearRect(0, 0, s, s);
+    ctx.strokeStyle = '#ff88aa';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    // Top arc (clockwise arrow)
+    ctx.beginPath();
+    ctx.arc(s / 2, s / 2, 9, -Math.PI * 0.8, Math.PI * 0.1);
+    ctx.stroke();
+    // Arrow head top
+    ctx.fillStyle = '#ff88aa';
+    ctx.beginPath();
+    ctx.moveTo(20, 8);
+    ctx.lineTo(23, 13);
+    ctx.lineTo(17, 13);
+    ctx.closePath();
+    ctx.fill();
+    // Bottom arc (counter-clockwise arrow)
+    ctx.beginPath();
+    ctx.arc(s / 2, s / 2, 9, Math.PI * 0.2, Math.PI * 1.1);
+    ctx.stroke();
+    // Arrow head bottom
+    ctx.beginPath();
+    ctx.moveTo(8, 20);
+    ctx.lineTo(5, 15);
+    ctx.lineTo(11, 15);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Bomb icon
+  const bc = document.getElementById('iconBomb');
+  if (bc) {
+    const ctx = bc.getContext('2d');
+    const s = 28;
+    ctx.clearRect(0, 0, s, s);
+    // Bomb body
+    ctx.fillStyle = '#556';
+    ctx.beginPath();
+    ctx.arc(s / 2, s / 2 + 2, 9, 0, Math.PI * 2);
+    ctx.fill();
+    // Highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(s / 2 - 3, s / 2 - 1, 4, 3, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    // Fuse stem
+    ctx.strokeStyle = '#886644';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(s / 2 + 2, 7);
+    ctx.lineTo(s / 2 + 5, 3);
+    ctx.stroke();
+    // Spark
+    ctx.fillStyle = '#ffaa33';
+    ctx.beginPath();
+    ctx.arc(s / 2 + 5, 3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffee77';
+    ctx.beginPath();
+    ctx.arc(s / 2 + 5, 3, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 // ---- SCREEN MANAGEMENT ----
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => {
@@ -952,6 +1023,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
   Game.init();
   buildStageBar();
+
+  drawBoosterIcons();
 
   // Title screen poring
   const titleCnv = document.getElementById('titlePoring');
