@@ -505,6 +505,7 @@ const Game = {
   bombMode: false,
   bombCount: 1,
   changeNextCount: 3,
+  highestMerged: 0,
 
   init() {
     this.canvas = document.getElementById('gameCanvas');
@@ -557,6 +558,7 @@ const Game = {
     this.bombMode = false;
     this.bombCount = 1;
     this.changeNextCount = 3;
+    this.highestMerged = 0;
     this.updateBoosterUI();
     this.currentCharIndex = this.randomLowChar();
     this.nextCharIndex = this.randomLowChar();
@@ -567,13 +569,25 @@ const Game = {
     this.loop(this.lastTime);
   },
 
+  spawnCap() {
+    // Highest character index that may drop. Higher tiers only emerge from merges.
+    const h = this.highestMerged;
+    if (h >= 5) return 3; // MARIN unlocks once METALING is achieved
+    if (h >= 3) return 2; // POPORING unlocks once MARIN is achieved
+    return 1;             // Start: only PORING + DROPS
+  },
+
   randomLowChar() {
-    const weights = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+    // Suika-style progressive spawn: pool grows as the player merges higher tiers.
+    // Lv4 (GHOSTRING) and above never spawn directly.
+    const cap = this.spawnCap();
+    const allWeights = [50, 30, 14, 6]; // Lv0..Lv3
+    const weights = allWeights.slice(0, cap + 1);
     const total = weights.reduce((a, b) => a + b, 0);
     let rnd = Math.random() * total;
     for (let i = 0; i < weights.length; i++) {
       rnd -= weights[i];
-      if (rnd <= 0) return Math.min(i, CHARACTER_DATA.length - 4);
+      if (rnd <= 0) return i;
     }
     return 0;
   },
@@ -602,7 +616,7 @@ const Game = {
         if (a.charIndex >= CHARACTER_DATA.length - 1) continue;
         const dx = b.x - a.x, dy = b.y - a.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < a.radius + b.radius) {
+        if (dist < a.drawR + b.drawR) {
           this.mergeQueue.push({ a, b });
           a.merging = true; b.merging = true;
         }
@@ -617,6 +631,7 @@ const Game = {
     const my = (a.y + b.y) / 2;
     const newIndex = a.charIndex + 1;
     const newChar = CHARACTER_DATA[newIndex];
+    if (newIndex > this.highestMerged) this.highestMerged = newIndex;
 
     const colors = [PARTICLE_COLORS[a.charIndex], PARTICLE_COLORS[newIndex], '#ffdd44', '#ffffff'];
     const count = 14 + newIndex * 3;
