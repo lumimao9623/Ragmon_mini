@@ -6,8 +6,14 @@
 // ---- SFX ENGINE (Web Audio API) ----
 const SFX = {
   ctx: null,
+  enabled: true,
+
+  setEnabled(v) {
+    this.enabled = !!v;
+  },
 
   _getCtx() {
+    if (!this.enabled) return null;
     if (!this.ctx) {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     }
@@ -16,7 +22,7 @@ const SFX = {
   },
 
   drop() {
-    const c = this._getCtx();
+    const c = this._getCtx(); if (!c) return;
     const o = c.createOscillator();
     const g = c.createGain();
     o.connect(g); g.connect(c.destination);
@@ -30,7 +36,7 @@ const SFX = {
   },
 
   merge(level) {
-    const c = this._getCtx();
+    const c = this._getCtx(); if (!c) return;
     const baseFreq = 400 + level * 60;
     const o1 = c.createOscillator();
     const g1 = c.createGain();
@@ -54,8 +60,46 @@ const SFX = {
     o2.stop(c.currentTime + 0.18);
   },
 
+  combo(level) {
+    const c = this._getCtx(); if (!c) return;
+    // Quick ascending arpeggio that climbs with combo level
+    const tier = Math.min(level, 6);
+    const base = 500 + tier * 80;
+    const steps = Math.min(2 + tier, 5);
+    for (let i = 0; i < steps; i++) {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.connect(g); g.connect(c.destination);
+      o.type = 'square';
+      const t = c.currentTime + i * 0.04;
+      o.frequency.setValueAtTime(base * Math.pow(1.18, i), t);
+      g.gain.setValueAtTime(0.05, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+      o.start(t);
+      o.stop(t + 0.1);
+    }
+  },
+
+  newBest() {
+    const c = this._getCtx(); if (!c) return;
+    // Triumphant chord: C-E-G-C arpeggio with sparkle
+    const notes = [523, 659, 784, 1046];
+    notes.forEach((freq, i) => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.connect(g); g.connect(c.destination);
+      o.type = 'triangle';
+      const t = c.currentTime + i * 0.06;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.07, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      o.start(t);
+      o.stop(t + 0.45);
+    });
+  },
+
   gameOver() {
-    const c = this._getCtx();
+    const c = this._getCtx(); if (!c) return;
     const notes = [440, 370, 330, 262];
     notes.forEach((freq, i) => {
       const o = c.createOscillator();
@@ -72,7 +116,7 @@ const SFX = {
   },
 
   bomb() {
-    const c = this._getCtx();
+    const c = this._getCtx(); if (!c) return;
     const bufSize = c.sampleRate * 0.25;
     const buf = c.createBuffer(1, bufSize, c.sampleRate);
     const data = buf.getChannelData(0);
@@ -84,6 +128,23 @@ const SFX = {
     g.gain.setValueAtTime(0.12, c.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.25);
     src.start(c.currentTime);
+  },
+};
+
+// ---- EXTERNAL COMMUNICATION (postMessage to host page) ----
+const Comm = {
+  SOURCE: 'ragmon-merge',
+
+  send(type, data = {}) {
+    const payload = { source: this.SOURCE, type, ts: Date.now(), ...data };
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(payload, '*');
+      }
+      if (window.opener) {
+        window.opener.postMessage(payload, '*');
+      }
+    } catch (e) { /* cross-origin or no host — ignore */ }
   },
 };
 
@@ -139,7 +200,7 @@ const ImageLoader = {
 
 // ---- SAVE DATA ----
 const SaveData = {
-  data: { bestScore: 0 },
+  data: { bestScore: 0, soundEnabled: true },
   load() {
     try {
       const saved = JSON.parse(localStorage.getItem('ragmonMergeSave') || '{}');
@@ -445,6 +506,19 @@ class Ball {
   draw(ctx) {
     const r = this.spawning ? this.drawR * this.spawnScale : this.drawR;
     PixelArt.drawCharacterR(ctx, this.x, this.y, this.char, r, this.alpha, this.angle);
+
+    // Danger outline if the ball has been over the danger line for >0.5s
+    if (this.overlineTimer > 30 && !this.merging && !this.spawning) {
+      const intensity = Math.min(1, (this.overlineTimer - 30) / 60);
+      const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.018);
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 60, 90, ${0.35 + intensity * 0.5 * pulse})`;
+      ctx.lineWidth = 2 + intensity * 2.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 }
 
@@ -494,10 +568,48 @@ class PopText {
   get dead() { return this.life <= 0; }
 }
 
+// ---- BANNER (large center text, e.g. NEW BEST!) ----
+class Banner {
+  constructor(text, color = '#ff4477') {
+    this.text = text;
+    this.color = color;
+    this.maxLife = 1.8;
+    this.life = this.maxLife;
+    this.scale = 0;
+  }
+  update(dt) {
+    this.life -= dt;
+    const t = (this.maxLife - this.life) / this.maxLife;
+    if (t < 0.18) this.scale = (t / 0.18) * 1.2;
+    else if (t < 0.28) this.scale = 1.2 - (t - 0.18) * 2;
+    else if (t < 0.82) this.scale = 1.0;
+    else this.scale = 1.0 + (t - 0.82) * 0.8;
+  }
+  draw(ctx, W, H) {
+    if (this.life <= 0) return;
+    const alpha = this.life > 0.4 ? 1 : Math.max(0, this.life / 0.4);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(this.scale, this.scale);
+    ctx.font = '20px "Press Start 2P"';
+    ctx.fillStyle = this.color;
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeText(this.text, 0, 0);
+    ctx.fillText(this.text, 0, 0);
+    ctx.restore();
+  }
+  get dead() { return this.life <= 0; }
+}
+
 // ---- GAME ENGINE ----
 const Game = {
   canvas: null, ctx: null, nextCanvas: null, nextCtx: null,
-  balls: [], particles: [], popTexts: [],
+  balls: [], particles: [], popTexts: [], banners: [],
   score: 0, dropX: 180, currentCharIndex: 0, nextCharIndex: 0,
   canDrop: true, mergeQueue: [],
   walls: { left: 8, right: 352, bottom: 472 },
@@ -506,6 +618,11 @@ const Game = {
   bombCount: 1,
   changeNextCount: 3,
   highestMerged: 0,
+  comboCount: 0,
+  comboTimer: 0,
+  COMBO_WINDOW: 1.8,
+  passedBest: false,
+  previousBest: 0,
 
   init() {
     this.canvas = document.getElementById('gameCanvas');
@@ -552,13 +669,17 @@ const Game = {
   },
 
   start() {
-    this.balls = []; this.particles = []; this.popTexts = [];
+    this.balls = []; this.particles = []; this.popTexts = []; this.banners = [];
     this.score = 0; this.gameOver = false; this.canDrop = true;
     this.dropX = 180; this.mergeQueue = [];
     this.bombMode = false;
     this.bombCount = 1;
     this.changeNextCount = 3;
     this.highestMerged = 0;
+    this.comboCount = 0;
+    this.comboTimer = 0;
+    this.passedBest = false;
+    this.previousBest = SaveData.data.bestScore || 0;
     this.updateBoosterUI();
     this.currentCharIndex = this.randomLowChar();
     this.nextCharIndex = this.randomLowChar();
@@ -566,6 +687,7 @@ const Game = {
     this.drawNextPreview();
     if (this.animFrame) cancelAnimationFrame(this.animFrame);
     this.lastTime = performance.now();
+    Comm.send('gameStart', { previousBest: this.previousBest });
     this.loop(this.lastTime);
   },
 
@@ -619,6 +741,7 @@ const Game = {
         if (dist < a.drawR + b.drawR) {
           this.mergeQueue.push({ a, b });
           a.merging = true; b.merging = true;
+          break; // a is now claimed; move to next outer ball
         }
       }
     }
@@ -641,9 +764,41 @@ const Game = {
     this.popTexts.push(new PopText(mx, my - 15, 'POP!', '#ff88aa'));
     SFX.merge(newIndex);
 
-    const pts = newChar.score;
-    this.score += pts;
-    this.popTexts.push(new PopText(mx, my - 38, `+${pts}`, newChar.color));
+    // Combo: chain merges within COMBO_WINDOW seconds
+    if (this.comboTimer > 0) this.comboCount++;
+    else this.comboCount = 1;
+    this.comboTimer = this.COMBO_WINDOW;
+
+    const basePts = newChar.score;
+    const comboBonus = this.comboCount >= 2
+      ? Math.max(1, Math.round(basePts * (this.comboCount - 1) * 0.5))
+      : 0;
+    const totalPts = basePts + comboBonus;
+    this.score += totalPts;
+    this.popTexts.push(new PopText(mx, my - 38, `+${totalPts}`, newChar.color));
+
+    if (this.comboCount >= 2) {
+      this.popTexts.push(new PopText(mx, my - 60, `COMBO x${this.comboCount}!`, '#ffaa22'));
+      // Sparkle burst on combo
+      const sparkColors = ['#ffdd44', '#ffaa22', '#ffffff', '#ffeebb'];
+      for (let i = 0; i < 8 + this.comboCount * 2; i++) {
+        this.particles.push(new Particle(mx, my, sparkColors[i % sparkColors.length]));
+      }
+      SFX.combo(this.comboCount);
+    }
+
+    // First-time pass of previous best within this run
+    if (!this.passedBest && this.previousBest > 0 && this.score >= this.previousBest) {
+      this.passedBest = true;
+      this.banners.push(new Banner('NEW BEST!', '#ff4477'));
+      const goldColors = ['#ffdd44', '#ffaa22', '#ff88aa', '#ffffff'];
+      for (let i = 0; i < 36; i++) {
+        this.particles.push(new Particle(mx, my, goldColors[i % goldColors.length]));
+      }
+      SFX.newBest();
+      Comm.send('newBest', { score: this.score, previousBest: this.previousBest });
+    }
+
     this.updateScoreUI();
 
     this.balls = this.balls.filter(ball => ball !== a && ball !== b);
@@ -671,12 +826,22 @@ const Game = {
     this.gameOver = true; this.canDrop = false;
     SFX.gameOver();
     cancelAnimationFrame(this.animFrame);
-    if (this.score > SaveData.data.bestScore) {
+    const isNewBest = this.score > (this.previousBest || 0);
+    if (isNewBest) {
       SaveData.data.bestScore = this.score; SaveData.save();
     }
+    Comm.send('gameOver', {
+      score: this.score,
+      bestScore: SaveData.data.bestScore,
+      previousBest: this.previousBest,
+      isNewBest,
+      highestTier: this.highestMerged,
+    });
     setTimeout(() => {
       document.getElementById('finalScore').textContent = this.score;
       document.getElementById('finalBest').textContent = SaveData.data.bestScore;
+      const badge = document.getElementById('newBestBadge');
+      if (badge) badge.style.display = isNewBest ? 'block' : 'none';
       // Draw sad poring on game over screen
       drawGameOverPoring();
       showScreen('gameOverScreen');
@@ -697,6 +862,12 @@ const Game = {
     this.particles = this.particles.filter(p => !p.dead);
     for (const t of this.popTexts) t.update(dt);
     this.popTexts = this.popTexts.filter(t => !t.dead);
+    for (const b of this.banners) b.update(dt);
+    this.banners = this.banners.filter(b => !b.dead);
+    if (this.comboTimer > 0) {
+      this.comboTimer -= dt;
+      if (this.comboTimer <= 0) this.comboCount = 0;
+    }
     if (this.balls.length > 1) this.checkGameOver();
   },
 
@@ -746,15 +917,30 @@ const Game = {
     ctx.fillStyle = '#ffbbcc';
     ctx.fillRect(this.walls.left, this.walls.bottom, this.walls.right - this.walls.left, 3);
 
-    // Danger line
+    // Danger line — pulses harder when any ball lingers above it
+    let maxOver = 0;
+    for (const ball of this.balls) {
+      if (ball.overlineTimer > maxOver) maxOver = ball.overlineTimer;
+    }
+    const dangerT = Math.min(1, maxOver / 90);
+    const dangerPulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.014);
+    const dlAlpha = 0.3 + dangerT * 0.55 * dangerPulse;
     ctx.save();
     ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = 'rgba(255, 100, 130, 0.35)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgba(255, ${100 - dangerT * 40}, 110, ${dlAlpha})`;
+    ctx.lineWidth = 1 + dangerT * 1.8;
     ctx.beginPath();
     ctx.moveTo(this.walls.left, 15);
     ctx.lineTo(this.walls.right, 15);
     ctx.stroke();
+    if (dangerT > 0.2) {
+      // Soft red glow above the line when danger is high
+      const grad = ctx.createLinearGradient(0, 0, 0, 60);
+      grad.addColorStop(0, `rgba(255, 80, 110, ${0.18 * dangerT * dangerPulse})`);
+      grad.addColorStop(1, 'rgba(255, 80, 110, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(this.walls.left, 0, this.walls.right - this.walls.left, 60);
+    }
     ctx.restore();
 
     // Drop guide
@@ -775,6 +961,7 @@ const Game = {
     for (const ball of this.balls) ball.draw(ctx);
     for (const p of this.particles) PixelArt.drawParticle(ctx, p);
     for (const t of this.popTexts) t.draw(ctx);
+    for (const b of this.banners) b.draw(ctx, W, H);
 
     if (this.gameOver) {
       ctx.fillStyle = 'rgba(255, 200, 210, 0.15)';
@@ -796,6 +983,12 @@ const Game = {
   updateScoreUI() {
     document.getElementById('scoreDisplay').textContent = this.score;
     document.getElementById('bestDisplay').textContent = Math.max(this.score, SaveData.data.bestScore);
+    Comm.send('scoreUpdate', {
+      score: this.score,
+      bestScore: Math.max(this.score, SaveData.data.bestScore),
+      combo: this.comboCount,
+      highestTier: this.highestMerged,
+    });
   },
 
   toggleBombMode() {
@@ -934,6 +1127,81 @@ function drawGameOverPoring() {
   container.appendChild(cnv);
 }
 
+// ---- SOUND TOGGLE ICON ----
+function drawSoundIcon(canvas, enabled) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const s = canvas.width;
+  ctx.clearRect(0, 0, s, s);
+
+  const cx = s * 0.34;
+  const cy = s / 2;
+  const u = s / 28; // unit scale relative to 28px reference
+
+  // Speaker base (small square) + cone (trapezoid)
+  ctx.fillStyle = '#556';
+  ctx.fillRect(cx - 5 * u, cy - 3 * u, 4 * u, 6 * u);
+  ctx.beginPath();
+  ctx.moveTo(cx - 1 * u, cy - 6 * u);
+  ctx.lineTo(cx + 4 * u, cy - 8 * u);
+  ctx.lineTo(cx + 4 * u, cy + 8 * u);
+  ctx.lineTo(cx - 1 * u, cy + 6 * u);
+  ctx.closePath();
+  ctx.fill();
+  // Speaker highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.fillRect(cx - 5 * u, cy - 3 * u, 1.2 * u, 6 * u);
+
+  if (enabled) {
+    // Sound waves
+    ctx.strokeStyle = '#ff88aa';
+    ctx.lineWidth = 1.8 * u;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(cx + 6 * u, cy, 4 * u, -0.6, 0.6);
+    ctx.stroke();
+    ctx.strokeStyle = '#66bbee';
+    ctx.beginPath();
+    ctx.arc(cx + 6 * u, cy, 7.5 * u, -0.7, 0.7);
+    ctx.stroke();
+  } else {
+    // Red X
+    ctx.strokeStyle = '#ff5566';
+    ctx.lineWidth = 2.4 * u;
+    ctx.lineCap = 'round';
+    const xc = cx + 7 * u;
+    ctx.beginPath();
+    ctx.moveTo(xc - 3 * u, cy - 3 * u);
+    ctx.lineTo(xc + 3 * u, cy + 3 * u);
+    ctx.moveTo(xc + 3 * u, cy - 3 * u);
+    ctx.lineTo(xc - 3 * u, cy + 3 * u);
+    ctx.stroke();
+  }
+}
+
+function refreshSoundIcons() {
+  const enabled = SFX.enabled;
+  ['iconSoundMain', 'iconSoundGame'].forEach(id => {
+    drawSoundIcon(document.getElementById(id), enabled);
+  });
+  ['soundToggleMain', 'soundToggleGame'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) {
+      btn.classList.toggle('off', !enabled);
+      btn.setAttribute('aria-label', enabled ? 'Sound on' : 'Sound off');
+    }
+  });
+}
+
+function toggleSound() {
+  SFX.setEnabled(!SFX.enabled);
+  SaveData.data.soundEnabled = SFX.enabled;
+  SaveData.save();
+  refreshSoundIcons();
+  // Tiny audible blip on enable so the user knows it worked
+  if (SFX.enabled) SFX.drop();
+}
+
 // ---- PIXEL BOOSTER ICONS ----
 function drawBoosterIcons() {
   // Change Next icon (circular arrows)
@@ -1033,6 +1301,7 @@ window.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('resize', fitScreen);
 
   SaveData.load();
+  SFX.setEnabled(SaveData.data.soundEnabled !== false);
   document.getElementById('mainBestScore').textContent = SaveData.data.bestScore;
   showScreen('mainScreen');
 
@@ -1040,6 +1309,10 @@ window.addEventListener('DOMContentLoaded', () => {
   buildStageBar();
 
   drawBoosterIcons();
+  refreshSoundIcons();
+
+  document.getElementById('soundToggleMain')?.addEventListener('click', toggleSound);
+  document.getElementById('soundToggleGame')?.addEventListener('click', toggleSound);
 
   // Title screen poring
   const titleCnv = document.getElementById('titlePoring');

@@ -63,6 +63,48 @@ python -m http.server 8000
 - **스테이지 바**: 10단계 캐릭터 미리보기
 - **NEXT 프리뷰**: 우측 상단 다음 캐릭터 표시
 
+### 콤보 시스템
+- 1.8초 윈도우 내 연쇄 합체 시 `comboCount` 누적
+- 보너스 점수 = `round(basePts * (combo - 1) * 0.5)` (combo ≥ 2일 때)
+- `COMBO xN!` 팝업 + 골드 파티클 + 상승 아르페지오 SFX
+- 윈도우 만료 시 자동 리셋
+
+### 위험선 경고
+- 공이 위험선(y=15) 위에서 0.5초(30프레임) 이상 머무르면 빨간 펄스 외곽선
+- 위험선 자체도 가장 오래 노출된 공의 타이머에 비례해 두께/색상/배경 글로우 펄스 강화
+
+### 사운드 ON/OFF
+- 메인 우상단 + 게임 헤더 우측 토글 버튼 (캔버스 픽셀 아이콘)
+- ON: 핑크/블루 음파 / OFF: 빨간 X
+- `SaveData.soundEnabled` localStorage 저장 → 재방문 시 유지
+- `SFX._getCtx()`가 enabled=false일 때 null 반환 → 모든 효과음 게이트
+
+### NEW BEST 연출
+- 게임 도중 이전 베스트 첫 돌파 시 1회: 화면 중앙 `NEW BEST!` 배너 + 골드 파티클 + 트라이엄프 아르페지오 SFX
+- 게임오버 화면에서 신기록 시 `★ NEW BEST ★` 배지 (CSS 팝/글로우 애니메이션)
+
+### 외부 통신 (postMessage)
+호스트 페이지(부모 frame 또는 opener)로 다음 메시지를 송신.
+모든 메시지는 `{ source: 'ragmon-merge', type, ts, ...payload }` 구조.
+
+| type | 시점 | 추가 필드 |
+|------|------|-----------|
+| `gameStart` | 새 게임 시작 시 1회 | `previousBest` |
+| `scoreUpdate` | 점수 변화 시 | `score`, `bestScore`, `combo`, `highestTier` |
+| `newBest` | 게임 중 이전 베스트 첫 돌파 | `score`, `previousBest` |
+| `gameOver` | 게임오버 확정 시 1회 | `score`, `bestScore`, `previousBest`, `isNewBest`, `highestTier` |
+
+호스트 측 수신 예:
+```js
+window.addEventListener('message', (e) => {
+  if (e.data?.source !== 'ragmon-merge') return;
+  if (e.data.type === 'gameOver') {
+    // 서버 랭킹 등록 등
+    submitScore(e.data.score, e.data.highestTier);
+  }
+});
+```
+
 ## 참고
 - SNK IP Mini Game의 Merge Drop 로직을 기반으로 재구현
 - Sort Battle, Shop, Ranking, Season 등 부가 화면은 제외

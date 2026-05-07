@@ -11,6 +11,9 @@
   <!-- MAIN SCREEN -->
   <div id="mainScreen" class="screen active">
     <div class="main-bg"></div>
+    <button class="sound-toggle main-sound" id="soundToggleMain" aria-label="Sound on">
+      <canvas id="iconSoundMain" width="28" height="28"></canvas>
+    </button>
     <div class="main-title-area">
       <canvas id="titlePoring" width="80" height="80" style="width:80px;height:80px;margin-bottom:8px;"></canvas>
       <div class="title-pixel">RAGMON</div>
@@ -44,6 +47,9 @@
         <div class="score-label">BEST</div>
         <div class="score-value" id="bestDisplay">0</div>
       </div>
+      <button class="sound-toggle header-sound" id="soundToggleGame" aria-label="Sound on">
+        <canvas id="iconSoundGame" width="22" height="22"></canvas>
+      </button>
     </div>
     <div class="stage-bar" id="stageBar"></div>
     <div class="next-preview">
@@ -71,6 +77,7 @@
     <div class="gameover-panel pixel-panel">
       <div class="gameover-poring" id="gameoverPoring"></div>
       <div class="gameover-title">GAME OVER</div>
+      <div class="new-best-badge" id="newBestBadge" style="display:none;">&#9733; NEW BEST &#9733;</div>
       <div class="gameover-score">
         <div>SCORE</div>
         <div class="big-score" id="finalScore">0</div>
