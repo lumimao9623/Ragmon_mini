@@ -623,6 +623,8 @@ const Game = {
   COMBO_WINDOW: 1.8,
   passedBest: false,
   previousBest: 0,
+  keys: { left: false, right: false },
+  KEY_MOVE_SPEED: 280,
 
   init() {
     this.canvas = document.getElementById('gameCanvas');
@@ -661,6 +663,25 @@ const Game = {
       if (!this.canDrop || this.gameOver) return;
       this.drop();
     }, { passive: false });
+
+    const isGameActive = () => document.getElementById('gameScreen')?.classList.contains('active');
+    window.addEventListener('keydown', (e) => {
+      if (!isGameActive() || this.gameOver || this.bombMode) return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        this.keys.left = true;
+        e.preventDefault();
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        this.keys.right = true;
+        e.preventDefault();
+      } else if (e.code === 'Space' || e.code === 'Enter') {
+        if (this.canDrop) this.drop();
+        e.preventDefault();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = false;
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = false;
+    });
   },
 
   clampDropX() {
@@ -680,6 +701,7 @@ const Game = {
     this.comboTimer = 0;
     this.passedBest = false;
     this.previousBest = SaveData.data.bestScore || 0;
+    this.keys.left = false; this.keys.right = false;
     this.updateBoosterUI();
     this.currentCharIndex = this.randomLowChar();
     this.nextCharIndex = this.randomLowChar();
@@ -856,6 +878,11 @@ const Game = {
   },
 
   update(dt) {
+    if (this.canDrop && !this.gameOver && !this.bombMode && (this.keys.left || this.keys.right)) {
+      const dir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
+      this.dropX += dir * this.KEY_MOVE_SPEED * dt;
+      this.clampDropX();
+    }
     for (const ball of this.balls) ball.update(dt, this.balls, this.walls);
     this.checkMerges(); this.processMerges();
     for (const p of this.particles) p.update(dt);
