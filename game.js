@@ -1085,6 +1085,13 @@ const Game = {
     if (changeCount) changeCount.textContent = this.changeNextCount;
     if (bombBtn) bombBtn.disabled = this.bombCount <= 0;
     if (changeBtn) changeBtn.disabled = this.changeNextCount <= 0;
+  },
+
+  resumeLoop() {
+    if (this.gameOver) return;
+    if (this.animFrame) cancelAnimationFrame(this.animFrame);
+    this.lastTime = performance.now();
+    this.loop(this.lastTime);
   }
 };
 
@@ -1359,10 +1366,25 @@ window.addEventListener('DOMContentLoaded', () => {
     Game.start();
   });
 
+  const quitOverlay = document.getElementById('quitConfirmOverlay');
+
   document.getElementById('backBtn').addEventListener('click', () => {
-    if (Game.animFrame) cancelAnimationFrame(Game.animFrame);
+    if (Game.animFrame) {
+      cancelAnimationFrame(Game.animFrame);
+      Game.animFrame = null;
+    }
+    quitOverlay.style.display = 'flex';
+  });
+
+  document.getElementById('quitYesBtn').addEventListener('click', () => {
+    quitOverlay.style.display = 'none';
     showScreen('mainScreen');
     document.getElementById('mainBestScore').textContent = SaveData.data.bestScore;
+  });
+
+  document.getElementById('quitNoBtn').addEventListener('click', () => {
+    quitOverlay.style.display = 'none';
+    Game.resumeLoop();
   });
 
   document.getElementById('retryBtn').addEventListener('click', () => {

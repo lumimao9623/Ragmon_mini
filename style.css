@@ -582,3 +582,80 @@ canvas { image-rendering: pixelated; }
     transform: scale(1.04);
   }
 }
+
+/* ====== QUIT CONFIRM POPUP ====== */
+.quit-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 200;
+  background: rgba(60, 80, 100, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: quitFadeIn 0.15s ease-out;
+}
+
+@keyframes quitFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.quit-panel {
+  width: 240px;
+  padding: 22px 18px 18px;
+  text-align: center;
+  animation: quitPopIn 0.18s ease-out;
+}
+
+@keyframes quitPopIn {
+  0%   { transform: scale(0.7); opacity: 0; }
+  70%  { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.quit-title {
+  font-family: "Press Start 2P", monospace;
+  font-size: 14px;
+  color: var(--poring-pink);
+  text-shadow: 2px 2px 0 #cc5577;
+  margin-bottom: 16px;
+}
+
+.quit-message {
+  font-family: "Press Start 2P", monospace;
+  font-size: 8px;
+  color: var(--text-main);
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+
+.quit-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.pixel-btn.quit-yes,
+.pixel-btn.quit-no {
+  font-size: 10px;
+  padding: 10px 22px;
+  min-width: 70px;
+}
+
+.pixel-btn.quit-yes {
+  background: var(--btn-primary);
+  box-shadow: 0 3px 0 var(--btn-shadow), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+
+.pixel-btn.quit-yes:hover {
+  background: var(--btn-hover);
+}
+
+.pixel-btn.quit-no {
+  background: var(--accent-blue);
+  box-shadow: 0 3px 0 #4499aa, inset 0 1px 0 rgba(255,255,255,0.3);
+}
+
+.pixel-btn.quit-no:hover {
+  background: #77ccee;
+}

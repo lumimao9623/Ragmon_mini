@@ -87,6 +87,15 @@ python -m http.server 8000
 - `SaveData.soundEnabled` localStorage 저장 → 재방문 시 유지
 - `SFX._getCtx()`가 enabled=false일 때 null 반환 → 모든 효과음 게이트
 
+### 종료 확인 팝업
+- 게임 화면 좌상단 뒤로가기(◀) 버튼 클릭 시 즉시 메인 복귀하지 않고 확인 팝업 표시
+- 문구: `QUIT GAME?` / `Are you sure you want to quit the game?` (모두 영문)
+- `YES`(핑크) → 메인 화면 복귀 + 베스트 스코어 갱신
+- `NO`(블루) → 팝업 닫고 게임 루프 재개 (`Game.resumeLoop()`)
+- 팝업 표시 동안 `cancelAnimationFrame`으로 루프 일시정지 → 사용자가 고민하는 사이 공이 떨어지는 사고 방지
+- `resumeLoop()`는 `gameOver=true`면 재시작 안 함 (가드)
+- 디자인: 반투명 backdrop + `.pixel-panel` 박스, fade-in/pop-in 애니메이션, 기존 픽셀 테마 컬러 변수 재사용
+
 ### NEW BEST 연출
 - 게임 도중 이전 베스트 첫 돌파 시 1회: 화면 중앙 `NEW BEST!` 배너 + 골드 파티클 + 트라이엄프 아르페지오 SFX
 - 게임오버 화면에서 신기록 시 `★ NEW BEST ★` 배지 (CSS 팝/글로우 애니메이션)
