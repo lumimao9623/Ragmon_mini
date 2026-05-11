@@ -39,6 +39,7 @@
   <div id="gameScreen" class="screen">
     <div class="game-header">
       <button class="pixel-btn mini back-btn" id="backBtn">&#9664;</button>
+      <button class="pixel-btn mini help-btn" id="helpBtn" aria-label="How to play">?</button>
       <div class="score-area">
         <div class="score-label">SCORE</div>
         <div class="score-value" id="scoreDisplay">0</div>
@@ -69,6 +70,42 @@
     </div>
     <div id="bombOverlay" class="bomb-overlay" style="display:none;">
       <div class="bomb-guide">TAP TO BOMB!</div>
+    </div>
+    <div id="helpOverlay" class="quit-overlay" style="display:none;">
+      <div class="help-panel pixel-panel">
+        <div class="quit-title">HOW TO PLAY</div>
+        <div class="help-content">
+          <div class="help-section">
+            <div class="help-heading">GAME</div>
+            <div class="help-body">
+              Drop monsters into<br>
+              the jar. Match two of<br>
+              the same kind to merge<br>
+              into a bigger one!<br>
+              Don't cross the line!
+            </div>
+          </div>
+          <div class="help-section">
+            <div class="help-heading">CONTROLS</div>
+            <div class="help-body">
+              <span class="key">&#9664; &#9654;</span> / <span class="key">A D</span> MOVE<br>
+              <span class="key">SPACE</span> / <span class="key">ENTER</span> DROP<br>
+              MOUSE / TOUCH: MOVE<br>
+              CLICK / TAP: DROP
+            </div>
+          </div>
+          <div class="help-section">
+            <div class="help-heading">BOOSTERS</div>
+            <div class="help-body">
+              CHANGE: swap NEXT<br>
+              BOMB: pop a monster
+            </div>
+          </div>
+        </div>
+        <div class="quit-buttons">
+          <button class="pixel-btn quit-no" id="helpCloseBtn">OK</button>
+        </div>
+      </div>
     </div>
     <div id="quitConfirmOverlay" class="quit-overlay" style="display:none;">
       <div class="quit-panel pixel-panel">

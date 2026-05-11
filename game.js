@@ -1387,6 +1387,21 @@ window.addEventListener('DOMContentLoaded', () => {
     Game.resumeLoop();
   });
 
+  const helpOverlay = document.getElementById('helpOverlay');
+
+  document.getElementById('helpBtn').addEventListener('click', () => {
+    if (Game.animFrame) {
+      cancelAnimationFrame(Game.animFrame);
+      Game.animFrame = null;
+    }
+    helpOverlay.style.display = 'flex';
+  });
+
+  document.getElementById('helpCloseBtn').addEventListener('click', () => {
+    helpOverlay.style.display = 'none';
+    Game.resumeLoop();
+  });
+
   document.getElementById('retryBtn').addEventListener('click', () => {
     showScreen('gameScreen');
     Game.start();

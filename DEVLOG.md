@@ -96,6 +96,14 @@ python -m http.server 8000
 - `resumeLoop()`는 `gameOver=true`면 재시작 안 함 (가드)
 - 디자인: 반투명 backdrop + `.pixel-panel` 박스, fade-in/pop-in 애니메이션, 기존 픽셀 테마 컬러 변수 재사용
 
+### 도움말 (?) 팝업
+- 게임 헤더 뒤로가기(◀) 버튼 옆에 `?` 미니 버튼 (`#helpBtn`) 배치
+- 클릭 시 `HOW TO PLAY` 팝업 표시 — 종료 확인 팝업과 동일한 `.quit-overlay` + `.pixel-panel` 톤 재사용 (반투명 backdrop, fade-in/pop-in)
+- 구성: 3개 섹션 — `GAME`(머지 규칙), `CONTROLS`(키보드/마우스/터치 키 박스), `BOOSTERS`(CHANGE/BOMB 설명)
+- 키 표시는 `.key` 인라인 박스 (밝은 배경 + 블루 텍스트)로 픽셀 톤 유지
+- 팝업 표시 동안 `cancelAnimationFrame`으로 루프 일시정지 → `OK` 클릭 시 `Game.resumeLoop()`로 재개 (종료 팝업과 동일 패턴)
+- `OK` 버튼은 종료 팝업의 `NO` 버튼과 동일한 블루 톤
+
 ### NEW BEST 연출
 - 게임 도중 이전 베스트 첫 돌파 시 1회: 화면 중앙 `NEW BEST!` 배너 + 골드 파티클 + 트라이엄프 아르페지오 SFX
 - 게임오버 화면에서 신기록 시 `★ NEW BEST ★` 배지 (CSS 팝/글로우 애니메이션)
